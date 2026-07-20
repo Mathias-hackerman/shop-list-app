@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "expo-shopping-list",
+    "name": "Shop List",
     "slug": "expo-shopping-list",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -21,10 +21,16 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.mathiashackerman.exposhoppinglist"
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2a3820dd-95ce-4573-9275-b05821f5e4be"
+      }
     }
   }
 }
