@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { StyleSheet, View, ActivityIndicator, StatusBar } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { supabase } from './src/lib/supabase';
-import { theme } from './src/styles/theme';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import LoginScreen from './src/screens/LoginScreen';
 import ListsScreen from './src/screens/ListsScreen';
 import ItemsScreen from './src/screens/ItemsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import { Session } from '@supabase/supabase-js';
 
-export default function App() {
+function MainApp() {
+  const { theme, isDarkMode } = useTheme();
   const [session, setSession] = useState<Session | null>(null);
   const [authResolved, setAuthResolved] = useState(false);
   const [navigation, setNavigation] = useState<{
@@ -78,8 +80,8 @@ export default function App() {
   // While resolving auth state, show a clean loader
   if (!authResolved) {
     return (
-      <View style={styles.loadingContainer}>
-        <StatusBar barStyle="dark-content" />
+      <View style={[styles.loadingContainer, { backgroundColor: theme.colors.background }]}>
+        <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
         <ActivityIndicator size="large" color={theme.colors.tint} />
       </View>
     );
@@ -124,21 +126,31 @@ export default function App() {
 
   // Render application screens based on custom state-navigation
   return (
-    <View style={styles.appContainer}>
+    <View style={[styles.appContainer, { backgroundColor: theme.colors.background }]}>
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
       {renderScreen()}
     </View>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <MainApp />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: theme.colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
   appContainer: {
     flex: 1,
-    backgroundColor: theme.colors.background,
   },
 });
+

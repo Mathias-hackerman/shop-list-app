@@ -15,9 +15,11 @@ import {
   Platform,
 } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { theme } from '../styles/theme';
+import { useTheme } from '../context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShoppingList, Profile } from '../types';
+import type { Theme } from '../styles/theme';
 
 interface ListsScreenProps {
   currentUserId: string;
@@ -31,18 +33,227 @@ interface UnifiedList extends ShoppingList {
   is_shared: boolean;
 }
 
+const createStyles = (theme: Theme, insets: { top: number; right: number; bottom: number; left: number }) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+      paddingTop: insets.top + 8,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      backgroundColor: theme.colors.card,
+      borderBottomWidth: 1,
+      borderColor: theme.colors.border,
+    },
+    headerTitle: {
+      color: theme.colors.accent,
+    },
+    headerButtons: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    headerButton: {
+      marginLeft: 18,
+      padding: 4,
+    },
+    centerContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 24,
+    },
+    listContainer: {
+      padding: 16,
+    },
+    cardContainer: {
+      flexDirection: 'row',
+      backgroundColor: theme.colors.card,
+      borderRadius: 16,
+      marginBottom: 12,
+      alignItems: 'center',
+      ...theme.shadows.small,
+    },
+    cardMain: {
+      flex: 1,
+      flexDirection: 'row',
+      padding: 16,
+      alignItems: 'center',
+    },
+    cardIconWrapper: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: theme.colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 16,
+    },
+    cardTextContainer: {
+      flex: 1,
+    },
+    cardTitle: {
+      color: theme.colors.text,
+      marginBottom: 2,
+    },
+    cardSubtitle: {
+      color: theme.colors.textSecondary,
+    },
+    cardActions: {
+      flexDirection: 'row',
+      paddingRight: 12,
+    },
+    actionButton: {
+      padding: 8,
+      marginLeft: 4,
+    },
+    emptyTitle: {
+      color: theme.colors.text,
+      marginBottom: 4,
+    },
+    emptySubtitle: {
+      color: theme.colors.textSecondary,
+      textAlign: 'center',
+      marginBottom: 24,
+    },
+    emptyButton: {
+      backgroundColor: theme.colors.accent,
+      paddingHorizontal: 20,
+      paddingVertical: 12,
+      borderRadius: 12,
+    },
+    emptyButtonText: {
+      color: theme.colors.white,
+      fontWeight: '600',
+      fontSize: 15,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: theme.colors.overlay,
+      justifyContent: 'flex-end',
+    },
+    modalContainer: {
+      backgroundColor: theme.colors.card,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      padding: 24,
+      paddingBottom: 40,
+      maxHeight: '80%',
+      ...theme.shadows.medium,
+    },
+    shareModalContainer: {
+      height: '65%',
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 20,
+    },
+    modalTitle: {
+      color: theme.colors.accent,
+    },
+    modalSubtitle: {
+      color: theme.colors.textSecondary,
+      marginTop: 2,
+    },
+    modalInput: {
+      backgroundColor: theme.colors.background,
+      borderRadius: 12,
+      height: 50,
+      paddingHorizontal: 16,
+      fontSize: 16,
+      color: theme.colors.text,
+      marginBottom: 20,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+    },
+    modalButton: {
+      backgroundColor: theme.colors.accent,
+      height: 50,
+      borderRadius: 12,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    modalButtonText: {
+      color: theme.colors.white,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    searchWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.colors.background,
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      height: 40,
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: 15,
+      color: theme.colors.text,
+    },
+    sectionLabel: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.colors.textSecondary,
+      marginBottom: 10,
+      textTransform: 'uppercase',
+      letterSpacing: 0.8,
+    },
+    userList: {
+      flex: 1,
+    },
+    userItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderColor: theme.colors.border,
+    },
+    userName: {
+      flex: 1,
+      marginLeft: 12,
+      fontSize: 16,
+      color: theme.colors.text,
+    },
+    userActionButton: {
+      padding: 4,
+    },
+    infoText: {
+      textAlign: 'center',
+      color: theme.colors.textSecondary,
+      fontSize: 14,
+      marginVertical: 20,
+      fontStyle: 'italic',
+    },
+  });
+
 export default function ListsScreen({
   currentUserId,
   onSelectList,
   onLogout,
   onGoToProfile,
 }: ListsScreenProps) {
+  const { theme, isDarkMode } = useTheme();
   const [lists, setLists] = useState<UnifiedList[]>([]);
   const [loading, setLoading] = useState(true);
 
   // New list form
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const [newListName, setNewListName] = useState('');
+
   const [createLoading, setCreateLoading] = useState(false);
 
   // Share modal
@@ -52,6 +263,8 @@ export default function ListsScreen({
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [activeShares, setActiveShares] = useState<any[]>([]);
+  const insets = useSafeAreaInsets();
+  const styles = React.useMemo(() => createStyles(theme, insets), [theme, insets]);
 
   useEffect(() => {
     fetchLists(currentUserId);
@@ -346,7 +559,7 @@ export default function ListsScreen({
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
@@ -550,207 +763,3 @@ export default function ListsScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.white,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: theme.colors.white,
-    borderBottomWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  headerTitle: {
-    color: theme.colors.accent,
-  },
-  headerButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerButton: {
-    marginLeft: 18,
-    padding: 4,
-  },
-  centerContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  listContainer: {
-    padding: 16,
-  },
-  cardContainer: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.white,
-    borderRadius: 16,
-    marginBottom: 12,
-    alignItems: 'center',
-    ...theme.shadows.small,
-  },
-  cardMain: {
-    flex: 1,
-    flexDirection: 'row',
-    padding: 16,
-    alignItems: 'center',
-  },
-  cardIconWrapper: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: theme.colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 16,
-  },
-  cardTextContainer: {
-    flex: 1,
-  },
-  cardTitle: {
-    color: theme.colors.text,
-    marginBottom: 2,
-  },
-  cardSubtitle: {
-    color: theme.colors.textSecondary,
-  },
-  cardActions: {
-    flexDirection: 'row',
-    paddingRight: 12,
-  },
-  actionButton: {
-    padding: 8,
-    marginLeft: 4,
-  },
-  emptyTitle: {
-    color: theme.colors.text,
-    marginBottom: 4,
-  },
-  emptySubtitle: {
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  emptyButton: {
-    backgroundColor: theme.colors.accent,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  emptyButtonText: {
-    color: theme.colors.white,
-    fontWeight: '600',
-    fontSize: 15,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: theme.colors.overlay,
-    justifyContent: 'flex-end',
-  },
-  modalContainer: {
-    backgroundColor: theme.colors.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
-    paddingBottom: 40,
-    maxHeight: '80%',
-    ...theme.shadows.medium,
-  },
-  shareModalContainer: {
-    height: '65%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  modalTitle: {
-    color: theme.colors.accent,
-  },
-  modalSubtitle: {
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  modalInput: {
-    backgroundColor: theme.colors.background,
-    borderRadius: 12,
-    height: 50,
-    paddingHorizontal: 16,
-    fontSize: 16,
-    color: theme.colors.text,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  modalButton: {
-    backgroundColor: theme.colors.accent,
-    height: 50,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalButtonText: {
-    color: theme.colors.white,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  searchWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 40,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    color: theme.colors.text,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.textSecondary,
-    marginBottom: 10,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  userList: {
-    flex: 1,
-  },
-  userItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  userName: {
-    flex: 1,
-    marginLeft: 12,
-    fontSize: 16,
-    color: theme.colors.text,
-  },
-  userActionButton: {
-    padding: 4,
-  },
-  infoText: {
-    textAlign: 'center',
-    color: theme.colors.textSecondary,
-    fontSize: 14,
-    marginVertical: 20,
-    fontStyle: 'italic',
-  },
-});

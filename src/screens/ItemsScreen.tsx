@@ -14,9 +14,11 @@ import {
   Platform,
 } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { theme } from '../styles/theme';
+import { useTheme } from '../context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShoppingItem } from '../types';
+import type { Theme } from '../styles/theme';
 
 interface ItemsScreenProps {
   listId: string;
@@ -24,12 +26,137 @@ interface ItemsScreenProps {
   onBack: () => void;
 }
 
+const createStyles = (theme: Theme, insets: { top: number; right: number; bottom: number; left: number }) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    keyboardView: {
+      flex: 1,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+      paddingTop: insets.top + 8,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      backgroundColor: theme.colors.card,
+      borderBottomWidth: 1,
+      borderColor: theme.colors.border,
+    },
+    backButton: {
+      padding: 4,
+      marginRight: 8,
+    },
+    headerTextContainer: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    headerTitle: {
+      color: theme.colors.accent,
+      textAlign: 'center',
+    },
+    headerSubtitle: {
+      color: theme.colors.textSecondary,
+      marginTop: 2,
+      textAlign: 'center',
+    },
+    rightPlaceholder: {
+      width: 38,
+    },
+    centerContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 24,
+    },
+    listContent: {
+      paddingVertical: 16,
+      paddingBottom: insets.bottom + 16,
+    },
+    itemRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.colors.card,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      borderBottomWidth: 1,
+      borderColor: theme.colors.border,
+    },
+    checkButton: {
+      padding: 4,
+      marginRight: 12,
+    },
+    itemText: {
+      flex: 1,
+      color: theme.colors.text,
+    },
+    itemTextCompleted: {
+      textDecorationLine: 'line-through',
+      color: theme.colors.textSecondary,
+    },
+    deleteButton: {
+      padding: 4,
+      marginLeft: 8,
+    },
+    inputContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingTop: 16,
+      paddingBottom: insets.bottom + 12,
+      backgroundColor: theme.colors.card,
+      borderTopWidth: 1,
+      borderColor: theme.colors.border,
+    },
+    input: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      color: theme.colors.text,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+    },
+    addButton: {
+      marginLeft: 10,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.accent,
+    },
+    addButtonDisabled: {
+      opacity: 0.5,
+    },
+    emptyTitle: {
+      color: theme.colors.text,
+      marginBottom: 4,
+    },
+    emptySubtitle: {
+      color: theme.colors.textSecondary,
+      textAlign: 'center',
+      marginTop: 4,
+    },
+  });
+
 export default function ItemsScreen({ listId, listName, onBack }: ItemsScreenProps) {
+  const { theme, isDarkMode } = useTheme();
   const [items, setItems] = useState<ShoppingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [newItemName, setNewItemName] = useState('');
+
   const [adding, setAdding] = useState(false);
   const inputRef = useRef<TextInput>(null);
+  const insets = useSafeAreaInsets();
+  const styles = React.useMemo(() => createStyles(theme, insets), [theme, insets]);
 
   useEffect(() => {
     fetchItems();
@@ -189,9 +316,9 @@ export default function ItemsScreen({ listId, listName, onBack }: ItemsScreenPro
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
       >
@@ -284,119 +411,3 @@ export default function ItemsScreen({ listId, listName, onBack }: ItemsScreenPro
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.white,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: theme.colors.white,
-    borderBottomWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  backButton: {
-    padding: 4,
-    marginRight: 8,
-  },
-  headerTextContainer: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  headerTitle: {
-    color: theme.colors.accent,
-    textAlign: 'center',
-  },
-  headerSubtitle: {
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  rightPlaceholder: {
-    width: 38, // Balance the back button
-  },
-  centerContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  listContent: {
-    paddingVertical: 16,
-  },
-  itemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.white,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  checkButton: {
-    padding: 4,
-    marginRight: 12,
-  },
-  itemText: {
-    flex: 1,
-    color: theme.colors.text,
-  },
-  itemTextCompleted: {
-    textDecorationLine: 'line-through',
-    color: theme.colors.textSecondary,
-  },
-  deleteButton: {
-    padding: 6,
-    marginLeft: 10,
-  },
-  emptyTitle: {
-    color: theme.colors.text,
-    marginBottom: 4,
-  },
-  emptySubtitle: {
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: theme.colors.white,
-    borderTopWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  input: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-    borderRadius: 20,
-    height: 40,
-    paddingHorizontal: 16,
-    fontSize: 16,
-    color: theme.colors.text,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  addButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 12,
-  },
-  addButtonDisabled: {
-    opacity: 0.3,
-  },
-});
